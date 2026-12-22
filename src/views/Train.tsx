@@ -17,7 +17,12 @@ function templateKg(templates: Template[], name: string): number | null {
 
 /** New exercise entry with sets prefilled from the next-session target. */
 export function makeExercise(days: Days, templates: Template[], date: string, n: string, s: number, r1: number, r2: number): ExerciseLog {
-  const tg = nextTarget(days, { n, r1, r2 }, date, templateKg(templates, n));
+  const ov = getState().config.overrides?.[key(n)];
+  const tg = nextTarget(days, { n, r1, r2 }, date, templateKg(templates, n), ov);
+  if (tg.kind === 'manual') {
+    r1 = tg.reps;
+    r2 = tg.r2;
+  }
   return { n, r1, r2, sets: Array.from({ length: Math.max(1, s) }, () => ({ kg: tg.kg, r: null })) };
 }
 
@@ -105,7 +110,7 @@ function StartPicker({ date }: { date: string }) {
 
 function TargetLine({ tg }: { tg: Target }) {
   if (tg.kind === 'start' && tg.kg == null) return <p class="target sm">First time: {tg.why}.</p>;
-  const what = tg.kg ? `${fmtKg(tg.kg)} kg × ${tg.kind === 'add-reps' ? `${tg.reps}+` : `${tg.reps}–${tg.r2}`}` : `${tg.reps}+ reps`;
+  const what = tg.kg ? `${fmtKg(tg.kg)} kg × ${tg.kind === 'add-reps' ? `${tg.reps}+` : `${tg.reps}–${tg.r2}`}` : tg.kind === 'manual' ? `bodyweight × ${tg.reps}–${tg.r2}` : `${tg.reps}+ reps`;
   return (
     <p class={'target' + (tg.kind === 'deload' ? ' deload' : '')}>
       Target: <b>{what}</b> <span class="sm">· {tg.why}</span>
@@ -116,7 +121,7 @@ function TargetLine({ tg }: { tg: Target }) {
 function ExerciseCard(props: { date: string; i: number; ex: ExerciseLog; count: number; onInfo: () => void; onSwap: () => void }) {
   const { days, config, goals } = useStore();
   const { date, i, ex } = props;
-  const tg = useMemo(() => nextTarget(days, ex, date, templateKg(config.templates, ex.n)), [days, ex.n, ex.r1, ex.r2, date]);
+  const tg = useMemo(() => nextTarget(days, ex, date, templateKg(config.templates, ex.n), config.overrides?.[key(ex.n)]), [days, config, ex.n, ex.r1, ex.r2, date]);
   const last = sessions(days, ex.n, date).at(-1);
   const goal = liftGoalFor(goals, ex.n);
   const step = increment(ex.n, tg.kg ?? ex.sets[0]?.kg ?? 0) || 2.5;
@@ -286,7 +291,7 @@ function Summary({ date, wo }: { date: string; wo: Workout }) {
         {wo.ex
           .filter((e) => loggedSets(e.sets).length)
           .map((e) => {
-            const tg = nextTarget(days, e, `${date}~`, templateKg(config.templates, e.n));
+            const tg = nextTarget(days, e, `${date}~`, templateKg(config.templates, e.n), config.overrides?.[key(e.n)]);
             return (
               <li>
                 {e.n}: <b>{tg.kg ? `${fmtKg(tg.kg)} kg × ${tg.kind === 'add-reps' ? tg.reps + '+' : `${tg.reps}–${tg.r2}`}` : `${tg.reps}+ reps`}</b>

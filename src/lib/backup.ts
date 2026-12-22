@@ -47,6 +47,7 @@ export function parseBackup(raw: unknown): Snapshot {
       settings,
       templates: Array.isArray(c.templates) ? (c.templates as Config['templates']) : DEFAULT_CONFIG.templates,
       schedule: Array.isArray(c.schedule) && c.schedule.length === 7 ? (c.schedule as string[]) : DEFAULT_CONFIG.schedule,
+      overrides: isObj(c.overrides) ? (c.overrides as Config['overrides']) : {},
     };
   }
   if (!Object.keys(days).length && !goals.length && !config) throw new Error('This file has no tracker data.');

@@ -80,6 +80,18 @@ export interface Config {
   templates: Template[];
   /** Index 0 = Sunday … 6 = Saturday, like Date.getDay(). */
   schedule: ScheduleSlot[];
+  /** Manual next-session targets keyed by lower-case exercise name. */
+  overrides?: Record<string, TargetOverride>;
+}
+
+/** A coach-set target that replaces the computed one for the next session after `set`. */
+export interface TargetOverride {
+  kg: number | null;
+  r1: number;
+  r2: number;
+  why?: string;
+  /** Date the override was set (YYYY-MM-DD); it expires once a session is logged after it. */
+  set: string;
 }
 
 export type GoalKind = 'weight' | 'lift' | 'manual';

@@ -5,7 +5,8 @@ import { alternatives, EXERCISES, findExercise, key, MUSCLES, type Muscle } from
 import { fmtShort } from '../lib/dates';
 import { goalIdFor, goalLabel, goalProgress } from '../lib/goals';
 import { bestE1rm, fmtKg, sessions, setsText } from '../lib/progression';
-import { saveGoal, useStore } from '../state';
+import { saveGoal, updateConfig, useStore } from '../state';
+import { today } from '../lib/dates';
 
 export function ExerciseStats({ name }: { name: string }) {
   const { days } = useStore();
@@ -134,6 +135,62 @@ export function GoalEditor({ name }: { name: string }) {
   );
 }
 
+/** Manually set the target for the next session of an exercise (e.g. from a coach). */
+export function TargetEditor({ name }: { name: string }) {
+  const { config } = useStore();
+  const k = key(name);
+  const ov = config.overrides?.[k];
+  const def = findExercise(name);
+  const [kg, setKg] = useState<number | null>(ov?.kg ?? null);
+  const [r1, setR1] = useState<number | null>(ov?.r1 ?? def?.r1 ?? 8);
+  const [r2, setR2] = useState<number | null>(ov?.r2 ?? def?.r2 ?? 12);
+  return (
+    <div>
+      <p class="sm">
+        {ov
+          ? `Next session is set to ${ov.kg ? fmtKg(ov.kg) + ' kg' : 'bodyweight'} × ${ov.r1}–${ov.r2}. It applies once, then the app goes back to its own targets.`
+          : 'The app picks the next target from your history. Override it here for one session.'}
+      </p>
+      <div class="grid4" style={{ alignItems: 'end' }}>
+        <div>
+          <label>kg</label>
+          <NumInput value={kg} onChange={setKg} />
+        </div>
+        <div>
+          <label>Reps from</label>
+          <NumInput value={r1} decimal={false} onChange={setR1} />
+        </div>
+        <div>
+          <label>Reps to</label>
+          <NumInput value={r2} decimal={false} onChange={setR2} />
+        </div>
+        <button
+          disabled={!r1 || !r2}
+          onClick={() =>
+            updateConfig((c) => {
+              c.overrides = { ...(c.overrides ?? {}), [k]: { kg, r1: r1!, r2: Math.max(r1!, r2!), set: today(), why: 'set manually' } };
+            })
+          }
+        >
+          Set
+        </button>
+      </div>
+      {ov && (
+        <button
+          class="link"
+          onClick={() =>
+            updateConfig((c) => {
+              delete c.overrides?.[k];
+            })
+          }
+        >
+          Clear override
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function ExerciseSheet({ name, onClose }: { name: string; onClose: () => void }) {
   const def = findExercise(name);
   return (
@@ -149,6 +206,9 @@ export function ExerciseSheet({ name, onClose }: { name: string; onClose: () => 
         <div class="divider" />
         <h3>Goal</h3>
         <GoalEditor name={name} />
+        <div class="divider" />
+        <h3>Next session target</h3>
+        <TargetEditor name={name} />
         {def && (
           <>
             <div class="divider" />

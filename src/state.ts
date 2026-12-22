@@ -78,6 +78,7 @@ function migrate(c: Config): Config {
     settings: { ...DEFAULT_CONFIG.settings, ...c.settings },
     templates: c.templates ?? DEFAULT_CONFIG.templates,
     schedule: c.schedule?.length === 7 ? c.schedule : DEFAULT_CONFIG.schedule,
+    overrides: c.overrides ?? {},
   };
 }
 

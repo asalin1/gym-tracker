@@ -1,5 +1,5 @@
 import { increment, key } from '../data/exercises';
-import type { Days, ExerciseLog, SetLog } from '../types';
+import type { Days, ExerciseLog, SetLog, TargetOverride } from '../types';
 
 export interface Session {
   date: string;
@@ -13,7 +13,7 @@ export interface Target {
   reps: number;
   /** Reps range top, so the UI can show "8–10". */
   r2: number;
-  kind: 'start' | 'add-weight' | 'add-reps' | 'reps-only' | 'deload';
+  kind: 'start' | 'add-weight' | 'add-reps' | 'reps-only' | 'deload' | 'manual';
   why: string;
 }
 
@@ -56,11 +56,15 @@ export function nextTarget(
   ex: Pick<ExerciseLog, 'n' | 'r1' | 'r2'>,
   date: string,
   templateKg?: number | null,
+  override?: TargetOverride,
 ): Target {
   const r1 = ex.r1 || 8;
   const r2 = Math.max(ex.r2 || r1, r1);
   const hist = sessions(days, ex.n, date);
   const last = hist.at(-1);
+  if (override && !hist.some((h) => h.date > override.set)) {
+    return { kg: override.kg, reps: override.r1, r2: override.r2, kind: 'manual', why: override.why || 'set by your coach' };
+  }
   if (!last) {
     return {
       kg: templateKg ?? null,

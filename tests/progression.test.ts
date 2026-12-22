@@ -65,3 +65,14 @@ describe('prFor', () => {
   it('does not flag a weaker set', () => expect(prFor(days, 'Shoulder press (machine)', '2026-12-20', { kg: 90, r: 6 })).toBeNull());
   it('never flags the very first session', () => expect(prFor({}, 'Anything', '2026-12-20', { kg: 10, r: 10 })).toBeNull());
 });
+
+describe('manual target override', () => {
+  const days: Days = { '2026-12-21': day('Hack squat', [[30, 12], [30, 12]], 8, 12) };
+  const ov = { kg: 40, r1: 8, r2: 10, set: '2026-12-22', why: 'coach' };
+  it('replaces the computed target for the next session', () =>
+    expect(nextTarget(days, { n: 'Hack squat', r1: 8, r2: 12 }, '2026-12-28', null, ov)).toMatchObject({ kind: 'manual', kg: 40, reps: 8, r2: 10 }));
+  it('expires once a session is logged after it was set', () => {
+    const later: Days = { ...days, '2026-12-28': day('Hack squat', [[40, 9], [40, 8]], 8, 10) };
+    expect(nextTarget(later, { n: 'Hack squat', r1: 8, r2: 10 }, '2027-01-02', null, ov).kind).not.toBe('manual');
+  });
+});
